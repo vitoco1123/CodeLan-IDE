@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "CodeLan IDE"
+description = "A mobile-first offline coding workspace for practicing HTML, CSS, JavaScript, Bootstrap and PHP with local projects, previews and guided challenges."
+version = "1.0.0"
+id = "artifacts/codelan-ide"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18977
+
+[services.development]
+run = "pnpm --filter @workspace/codelan-ide run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/codelan-ide", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/codelan-ide/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18977"
+BASE_PATH = "/"

@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "CodeLan IDE",
+  "short_name": "CodeLan",
+  "description": "Practica desarrollo web en un entorno local y offline.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f2f0e8",
+  "theme_color": "#367b66",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

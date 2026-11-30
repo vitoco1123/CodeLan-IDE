@@ -1,0 +1,6 @@
+{
+  "appId": "com.codelan.codelanide",
+  "appName": "CodeLan IDE",
+  "webDir": "dist/public",
+  "bundledWebRuntime": false
+}
