@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity, AlertTriangle, Archive, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpFromLine,
   BookOpen, Braces, Check, ChevronDown, ChevronRight, CircleHelp, Code2, CodeXml,
-  Columns2, Copy, Download, File, FileCode2, FilePlus2, FileText, Folder, FolderPlus,
-  Database, ImagePlus, Layers3, Lightbulb, ListTree, LoaderCircle, LockKeyhole, Menu, Moon, MoreHorizontal, PanelLeftClose,
+  ClipboardPaste, Columns2, Copy, Download, File, FileCode2, FilePlus2, FileText, Folder, FolderPlus,
+  Database, ImagePlus, Keyboard, Layers3, Lightbulb, ListTree, LoaderCircle, LockKeyhole, Maximize2, Menu, Minimize2, Moon, MoreHorizontal, PanelLeftClose,
   Play, Plus, RefreshCw, Search, Settings2, ShieldCheck, Smartphone, Sparkles, Sun,
-  Terminal, Trash2, Upload, Wifi, WifiOff, X,
+  Scissors, Terminal, Trash2, Upload, Wifi, WifiOff, X,
 } from "lucide-react";
+import { cursorCharLeft, cursorCharRight, selectAll } from "@codemirror/commands";
 import { openSearchPanel } from "@codemirror/search";
 import type { EditorView } from "@codemirror/view";
 import { CodeEditor, editorRedo, editorUndo } from "@/components/CodeEditor";
@@ -55,12 +56,35 @@ const templateTitles: Record<string, string> = {
 };
 
 const dockSymbols = [
-  { label: "<", value: "<" }, { label: ">", value: ">" }, { label: "/", value: "/" },
-  { label: "{", value: "{" }, { label: "}", value: "}" }, { label: "(", value: "(" },
-  { label: ")", value: ")" }, { label: "[", value: "[" }, { label: "]", value: "]" },
-  { label: ";", value: ";" }, { label: ":", value: ":" }, { label: "=", value: "=" },
-  { label: "\"", value: "\"" }, { label: "'", value: "'" }, { label: "$", value: "$" },
-  { label: "!", value: "!" }, { label: "Tab", value: "  " },
+  { id: "curly", label: "{}", before: "{", after: "}" },
+  { id: "square", label: "[]", before: "[", after: "]" },
+  { id: "round", label: "()", before: "(", after: ")" },
+  { id: "angle", label: "<>", before: "<", after: ">" },
+  { id: "slash", label: "/", before: "/" },
+  { id: "backslash", label: "\\", before: "\\" },
+  { id: "equals", label: "=", before: "=" },
+  { id: "semicolon", label: ";", before: ";" },
+  { id: "colon", label: ":", before: ":" },
+  { id: "double-quote", label: "\"", before: "\"", after: "\"" },
+  { id: "single-quote", label: "'", before: "'", after: "'" },
+  { id: "backtick", label: "`", before: "`", after: "`" },
+  { id: "dollar", label: "$", before: "$" },
+  { id: "ampersand", label: "&", before: "&" },
+  { id: "exclamation", label: "!", before: "!" },
+  { id: "question", label: "?", before: "?" },
+  { id: "arrow", label: "=>", before: "=>" },
+  { id: "php-tag", label: "<?php ?>", before: "<?php ", after: " ?>" },
+  { id: "tab", label: "Tab", before: "  " },
+];
+
+const codeSnippets = [
+  { id: "html-section", language: "HTML", label: "Sección", code: "<section>\n  <h2>Título</h2>\n  <p>Contenido</p>\n</section>" },
+  { id: "html-link", language: "HTML", label: "Enlace", code: '<a href="#">Texto del enlace</a>' },
+  { id: "css-card", language: "CSS", label: "Tarjeta", code: ".tarjeta {\n  padding: 1rem;\n  border-radius: 12px;\n}\n" },
+  { id: "css-flex", language: "CSS", label: "Flexbox", code: ".contenedor {\n  display: flex;\n  gap: 1rem;\n  align-items: center;\n}\n" },
+  { id: "js-event", language: "JS", label: "Evento clic", code: 'document.querySelector("#boton")?.addEventListener("click", () => {\n  \n});' },
+  { id: "php-loop", language: "PHP", label: "Bucle foreach", code: "foreach ($elementos as $elemento) {\n  echo $elemento;\n}\n" },
+  { id: "php-post", language: "PHP", label: "Leer POST", code: 'if ($_SERVER["REQUEST_METHOD"] === "POST") {\n  $nombre = $_POST["nombre"] ?? "";\n  echo $nombre;\n}\n' },
 ];
 
 function createEntryId(): number {
@@ -127,6 +151,9 @@ function App() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPrompt | null>(null);
   const [terminalOpen, setTerminalOpen] = useState(true);
   const [bottomTab, setBottomTab] = useState<"console" | "problems">("console");
+  const [toolboxOpen, setToolboxOpen] = useState(true);
+  const [snippetsOpen, setSnippetsOpen] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
   const [editorPosition, setEditorPosition] = useState({ line: 1, column: 1 });
   const [importBusy, setImportBusy] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
@@ -286,7 +313,7 @@ function App() {
     showToast("Vista previa actualizada.");
   }
 
-  function insertAtCursor(text: string) {
+  function insertAtCursor(text: string, cursorOffset = text.length) {
     const view = editorViewRef.current;
     if (!view) {
       showToast("Abre un archivo para editarlo.");
@@ -295,9 +322,109 @@ function App() {
     const selection = view.state.selection.main;
     view.dispatch({
       changes: { from: selection.from, to: selection.to, insert: text },
-      selection: { anchor: selection.from + text.length },
+      selection: { anchor: selection.from + Math.max(0, Math.min(cursorOffset, text.length)) },
       userEvent: "input.type",
     });
+    view.focus();
+  }
+
+  function insertDockSymbol(symbol: (typeof dockSymbols)[number]) {
+    const after = symbol.after ?? "";
+    insertAtCursor(`${symbol.before}${after}`, symbol.before.length);
+  }
+
+  function insertSnippet(snippet: (typeof codeSnippets)[number]) {
+    insertAtCursor(snippet.code);
+    setSnippetsOpen(false);
+  }
+
+  function hideMobileKeyboard() {
+    const editor = editorViewRef.current;
+    editor?.contentDOM.blur();
+    const activeElement = document.activeElement;
+    if (activeElement instanceof HTMLElement) activeElement.blur();
+  }
+
+  async function writeClipboard(text: string) {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const helper = document.createElement("textarea");
+    helper.value = text;
+    helper.setAttribute("readonly", "");
+    helper.style.position = "fixed";
+    helper.style.opacity = "0";
+    document.body.appendChild(helper);
+    helper.select();
+    const copied = document.execCommand("copy");
+    helper.remove();
+    if (!copied) throw new Error("El navegador no permitió copiar el texto.");
+  }
+
+  function clipboardSelection() {
+    const view = editorViewRef.current;
+    if (!view) return null;
+    const selection = view.state.selection.main;
+    if (!selection.empty) return { text: view.state.sliceDoc(selection.from, selection.to), from: selection.from, to: selection.to, state: view.state };
+    const line = view.state.doc.lineAt(selection.from);
+    return { text: line.text, from: line.from, to: line.to < view.state.doc.length ? line.to + 1 : line.to, state: view.state };
+  }
+
+  async function copyFromEditor(remove = false) {
+    const view = editorViewRef.current;
+    const selected = clipboardSelection();
+    if (!view || !selected) return;
+    if (!selected.text) {
+      showToast("No hay texto para copiar.");
+      return;
+    }
+    try {
+      await writeClipboard(selected.text);
+      if (remove) {
+        if (view.state !== selected.state) {
+          showToast("El editor cambió. Vuelve a intentar cortar.");
+          return;
+        }
+        view.dispatch({
+          changes: { from: selected.from, to: selected.to, insert: "" },
+          selection: { anchor: selected.from },
+          userEvent: "delete.cut",
+        });
+        view.focus();
+      }
+      showToast(remove ? "Texto cortado." : "Texto copiado.");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "No se pudo acceder al portapapeles.");
+    }
+  }
+
+  async function pasteIntoEditor() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text) {
+        showToast("El portapapeles está vacío.");
+        return;
+      }
+      insertAtCursor(text);
+    } catch {
+      const text = window.prompt("El navegador bloqueó el portapapeles. Pega el texto aquí para insertarlo:");
+      if (text !== null) insertAtCursor(text);
+      else showToast("No se pegó ningún texto.");
+    }
+  }
+
+  function moveEditorCursor(direction: "left" | "right") {
+    const view = editorViewRef.current;
+    if (!view) return;
+    (direction === "left" ? cursorCharLeft : cursorCharRight)(view);
+    view.focus();
+  }
+
+  function selectEditorContent() {
+    const view = editorViewRef.current;
+    if (!view) return;
+    selectAll(view);
     view.focus();
   }
 
@@ -778,6 +905,27 @@ function App() {
   }, []);
 
   useEffect(() => {
+    const viewport = window.visualViewport;
+    const syncKeyboardInset = () => {
+      const keyboardInset = viewport
+        ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+        : 0;
+      const inset = keyboardInset >= 100 ? Math.round(keyboardInset) : 0;
+      document.documentElement.style.setProperty("--mobile-keyboard-inset", `${inset}px`);
+    };
+    syncKeyboardInset();
+    window.addEventListener("resize", syncKeyboardInset);
+    viewport?.addEventListener("resize", syncKeyboardInset);
+    viewport?.addEventListener("scroll", syncKeyboardInset);
+    return () => {
+      window.removeEventListener("resize", syncKeyboardInset);
+      viewport?.removeEventListener("resize", syncKeyboardInset);
+      viewport?.removeEventListener("scroll", syncKeyboardInset);
+      document.documentElement.style.setProperty("--mobile-keyboard-inset", "0px");
+    };
+  }, []);
+
+  useEffect(() => {
     const receiveError = (event: Event) => {
       const detail = (event as CustomEvent<RuntimeLog>).detail;
       if (detail?.text) appendConsole(detail.level === "warning" ? "warn" : "error", detail.text);
@@ -822,7 +970,14 @@ function App() {
   const activeScore = workspace.challengeScores?.[activeChallenge.id];
   const geminiEnabled = Boolean(settings.geminiKey.trim());
   const hasSidebar = settings.sidebarOpen;
-  const rootClass = `app-shell${hasSidebar ? "" : " sidebar-collapsed"}`;
+  const rootClass = [
+    "app-shell",
+    hasSidebar ? "" : "sidebar-collapsed",
+    focusMode ? "focus-mode" : "",
+    activeTab === "editor" && toolboxOpen ? "mobile-tools-open" : "",
+    activeTab === "editor" && !toolboxOpen ? "mobile-tools-collapsed" : "",
+    activeTab === "editor" && snippetsOpen ? "mobile-snippets-open" : "",
+  ].filter(Boolean).join(" ");
   const previewIsFloating = settings.previewMode === "float" || settings.previewMode === "full";
 
   function activeFileName(path: string): string {
@@ -944,7 +1099,7 @@ function App() {
           <span className="project-file-count">{Object.keys(project.files).length} archivos</span>
         </div>
 
-        {activeTab === "editor" && <div className={`editor-layout${settings.previewMode === "split" ? " editor-with-preview" : ""}`} data-testid="panel-editor">
+        {activeTab === "editor" && <div className={`editor-layout${settings.previewMode === "split" && !focusMode ? " editor-with-preview" : ""}`} data-testid="panel-editor">
           <section className="editor-column">
             <div className="file-tabs" role="tablist" aria-label="Archivos abiertos">
               {openFiles.map((path) => <div className={`file-tab ${activeFile === path ? "active" : ""}`} role="presentation" key={path}>
@@ -988,7 +1143,7 @@ function App() {
               <div className="status-group"><span>{getLanguage(activeFile).toUpperCase()}</span><span className="local-status"><i /> Local · sin servidor</span></div>
             </div>
           </section>
-          {settings.previewMode === "split" && <PreviewPanel
+          {settings.previewMode === "split" && !focusMode && <PreviewPanel
             srcDoc={previewDoc}
             mode="split"
             deviceSize={settings.deviceSize}
@@ -1002,7 +1157,7 @@ function App() {
           />}
         </div>}
 
-        {activeTab === "editor" && terminalOpen && <section className="bottom-panel" aria-label="Consola y problemas">
+        {activeTab === "editor" && terminalOpen && !focusMode && <section className="bottom-panel" aria-label="Consola y problemas">
           <div className="bottom-panel-head">
             <div className="bottom-panel-tabs" role="tablist">
               <button type="button" role="tab" aria-selected={bottomTab === "console"} className={bottomTab === "console" ? "active" : ""} onClick={() => setBottomTab("console")} data-testid="tab-console"><Terminal size={13} /> Consola <span className="panel-count">{consoleEntries.filter((entry) => entry.level === "error").length || ""}</span></button>
@@ -1078,7 +1233,7 @@ function App() {
       </main>
     </div>
 
-    {(settings.previewMode === "float" || settings.previewMode === "full") && <PreviewPanel
+    {(settings.previewMode === "float" || settings.previewMode === "full") && !focusMode && <PreviewPanel
       srcDoc={previewDoc}
       mode={settings.previewMode}
       deviceSize={settings.deviceSize}
@@ -1091,15 +1246,47 @@ function App() {
       frameRef={previewFrameRef}
     />}
 
-    {activeTab === "editor" && <div className="mobile-dock" aria-label="Barra móvil del editor" data-testid="mobile-symbol-dock">
-      <div className="dock-symbols">{dockSymbols.map((symbol) => <button type="button" className="dock-key" key={`${symbol.label}-${symbol.value}`} onClick={() => insertAtCursor(symbol.value)} aria-label={symbol.label === "Tab" ? "Insertar sangría" : `Insertar ${symbol.label}`} title={symbol.label === "Tab" ? "Insertar sangría" : `Insertar ${symbol.label}`} data-testid={`dock-symbol-${symbol.label === "Tab" ? "tab" : symbol.label.codePointAt(0)?.toString(16)}`}>{symbol.label}</button>)}</div>
-      <div className="dock-actions">
-        <button type="button" className="dock-action" onClick={() => editorUndo(editorViewRef.current)} aria-label="Deshacer" title="Deshacer" data-testid="dock-undo"><ArrowLeft size={15} /></button>
-        <button type="button" className="dock-action" onClick={() => editorRedo(editorViewRef.current)} aria-label="Rehacer" title="Rehacer" data-testid="dock-redo"><ArrowRight size={15} /></button>
-        <button type="button" className="dock-action" onClick={() => editorViewRef.current && openSearchPanel(editorViewRef.current)} aria-label="Buscar y reemplazar" title="Buscar y reemplazar" data-testid="dock-search"><Search size={15} /></button>
-        <button type="button" className="dock-action" onClick={() => void formatCurrentFile()} aria-label="Formatear" title="Formatear código" data-testid="dock-format"><Braces size={15} /></button>
-        <button type="button" className="dock-action dock-save" onClick={saveNow} aria-label="Guardar y ejecutar" title="Guardar y actualizar vista previa" data-testid="dock-save"><Download size={15} /></button>
-      </div>
+    {activeTab === "editor" && <div className={`mobile-dock ${toolboxOpen ? "is-open" : "is-collapsed"}`} aria-label="Barra móvil del editor" data-testid="mobile-symbol-dock">
+      {toolboxOpen ? <>
+        <div className="dock-head">
+          <span className="dock-title"><Keyboard size={15} /> Código móvil</span>
+          <div className="dock-utilities">
+            <button type="button" className={`dock-utility ${snippetsOpen ? "active" : ""}`} onClick={() => setSnippetsOpen((open) => !open)} aria-label={snippetsOpen ? "Ocultar snippets" : "Mostrar snippets"} aria-expanded={snippetsOpen} title="Snippets HTML, CSS, JS y PHP" data-testid="dock-toggle-snippets"><Braces size={16} /></button>
+            <button type="button" className={`dock-utility ${focusMode ? "active" : ""}`} onClick={() => setFocusMode((open) => !open)} aria-label={focusMode ? "Salir del modo enfoque" : "Activar modo enfoque"} title={focusMode ? "Salir del modo enfoque" : "Maximizar el área de código"} data-testid="dock-toggle-focus">{focusMode ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>
+            <button type="button" className="dock-utility" onClick={hideMobileKeyboard} aria-label="Ocultar teclado del teléfono" title="Ocultar teclado del teléfono" data-testid="dock-hide-keyboard"><Keyboard size={16} /></button>
+            <button type="button" className="dock-utility" onClick={() => { setToolboxOpen(false); setSnippetsOpen(false); }} aria-label="Ocultar barra de código" title="Ocultar barra de código" data-testid="dock-collapse"><ChevronDown size={17} /></button>
+          </div>
+        </div>
+        {snippetsOpen && <div className="dock-snippet-menu" aria-label="Snippets breves">
+          {codeSnippets.map((snippet) => <button type="button" className="dock-snippet" key={snippet.id} onClick={() => insertSnippet(snippet)} title={`Insertar snippet ${snippet.language}: ${snippet.label}`} data-testid={`dock-snippet-${snippet.id}`}>
+            <span>{snippet.language}</span>{snippet.label}
+          </button>)}
+        </div>}
+        <div className="dock-symbols" aria-label="Teclas especiales">
+          {dockSymbols.map((symbol) => <button
+            type="button"
+            className={`dock-key ${symbol.after ? "dock-pair-key" : ""}`}
+            key={symbol.id}
+            onClick={() => insertDockSymbol(symbol)}
+            aria-label={symbol.label === "Tab" ? "Insertar sangría" : symbol.after ? `Insertar par ${symbol.label}` : `Insertar ${symbol.label}`}
+            title={symbol.label === "Tab" ? "Insertar sangría" : symbol.after ? `Insertar par ${symbol.label} con cursor centrado` : `Insertar ${symbol.label}`}
+            data-testid={`dock-symbol-${symbol.id}`}
+          >{symbol.label}</button>)}
+        </div>
+        <div className="dock-actions" aria-label="Acciones rápidas del editor">
+          <button type="button" className="dock-action" onClick={() => editorUndo(editorViewRef.current)} aria-label="Deshacer" title="Deshacer (Ctrl+Z)" data-testid="dock-undo"><ArrowLeft size={16} /></button>
+          <button type="button" className="dock-action" onClick={() => editorRedo(editorViewRef.current)} aria-label="Rehacer" title="Rehacer (Ctrl+Y)" data-testid="dock-redo"><ArrowRight size={16} /></button>
+          <button type="button" className="dock-action" onClick={() => void copyFromEditor(false)} aria-label="Copiar" title="Copiar" data-testid="dock-copy"><Copy size={15} /></button>
+          <button type="button" className="dock-action" onClick={() => void copyFromEditor(true)} aria-label="Cortar" title="Cortar" data-testid="dock-cut"><Scissors size={15} /></button>
+          <button type="button" className="dock-action" onClick={() => void pasteIntoEditor()} aria-label="Pegar" title="Pegar" data-testid="dock-paste"><ClipboardPaste size={15} /></button>
+          <button type="button" className="dock-action dock-action-word" onClick={selectEditorContent} aria-label="Seleccionar todo" title="Seleccionar todo" data-testid="dock-select-all">Todo</button>
+          <button type="button" className="dock-action" onClick={() => moveEditorCursor("left")} aria-label="Mover cursor a la izquierda" title="Cursor a la izquierda" data-testid="dock-cursor-left">←</button>
+          <button type="button" className="dock-action" onClick={() => moveEditorCursor("right")} aria-label="Mover cursor a la derecha" title="Cursor a la derecha" data-testid="dock-cursor-right">→</button>
+          <button type="button" className="dock-action" onClick={() => editorViewRef.current && openSearchPanel(editorViewRef.current)} aria-label="Buscar y reemplazar" title="Buscar y reemplazar" data-testid="dock-search"><Search size={15} /></button>
+          <button type="button" className="dock-action" onClick={() => void formatCurrentFile()} aria-label="Formatear código" title="Formatear código" data-testid="dock-format"><Braces size={15} /></button>
+          <button type="button" className="dock-action dock-save" onClick={saveNow} aria-label="Guardar y ejecutar" title="Guardar y actualizar vista previa" data-testid="dock-save"><Download size={15} /></button>
+        </div>
+      </> : <button type="button" className="dock-reopen" onClick={() => setToolboxOpen(true)} aria-label="Mostrar barra de código" title="Mostrar teclas y acciones rápidas" data-testid="dock-expand"><Keyboard size={17} /><span>Teclado</span><ChevronDown size={15} /></button>}
     </div>}
 
     <input ref={importInputRef} type="file" accept=".zip,.json,.html,.htm,.css,.js,.mjs,.php,.sql,.md,.txt" hidden onChange={(event) => void handleImport(event.target.files?.[0])} data-testid="input-import-file" />
