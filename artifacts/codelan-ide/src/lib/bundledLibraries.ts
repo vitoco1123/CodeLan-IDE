@@ -1,7 +1,7 @@
 import bootstrapCss from "bootstrap/dist/css/bootstrap.min.css?inline";
 import bootstrapJs from "bootstrap/dist/js/bootstrap.bundle.min.js?raw";
 import animateCss from "animate.css/animate.min.css?inline";
-import chartJs from "chart.js/dist/chart.umd.js?raw";
+import chartJs from "../../node_modules/chart.js/dist/chart.umd.min.js?raw";
 import jszipJs from "jszip/dist/jszip.min.js?raw";
 
 export const BUILT_IN_LIBRARIES: Record<string, { label: string; files: Record<string, string> }> = {

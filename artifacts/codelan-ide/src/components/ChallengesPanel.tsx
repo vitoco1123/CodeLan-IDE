@@ -133,12 +133,12 @@ export function ChallengesPanel({
         </div>
         <h2>{challenge.title}</h2>
         <p className="challenge-prompt">{challenge.prompt}</p>
-        {evaluation && <div className={`evaluation-card ${evaluation.score >= 80 ? "evaluation-good" : ""}`} data-testid="card-challenge-score">
+        {evaluation && <div className={`evaluation-card ${evaluation.passed ? "evaluation-good" : ""}`} data-testid="card-challenge-score">
           <div className="evaluation-score"><strong>{evaluation.score}%</strong><span>coincidencia funcional</span></div>
           <div className="evaluation-score visual-score"><strong>{evaluation.visualSimilarity}%</strong><span>similitud de estilos</span></div>
           <p>Evaluación local basada en patrones y propiedades CSS; no es una comparación píxel a píxel.</p>
           <div className="evaluation-feedback">
-            {evaluation.feedback.slice(0, 4).map((feedback, index) => <div key={`${challenge.id}-feedback-${index}`}><span>{index === 0 && evaluation.score >= 80 ? <Check size={13} /> : <CircleHelp size={13} />}</span>{feedback}</div>)}
+            {evaluation.feedback.slice(0, 4).map((feedback, index) => <div key={`${challenge.id}-feedback-${index}`}><span>{index === 0 && evaluation.passed ? <Check size={13} /> : <CircleHelp size={13} />}</span>{feedback}</div>)}
           </div>
         </div>}
         {!evaluation && previousScore !== undefined && <p className="previous-score">Mejor puntuación guardada: <strong>{previousScore}%</strong></p>}

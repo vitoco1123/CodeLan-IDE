@@ -18,6 +18,11 @@ export interface ChallengeRule {
   pattern: string;
   weight: number;
   message: string;
+  minMatches?: number;
+  requiredFiles?: string[];
+  requiredLibraries?: string[];
+  requiresLocalImage?: boolean;
+  requiredForCompletion?: boolean;
 }
 
 export interface Challenge {
@@ -187,8 +192,8 @@ export const CHALLENGES: Challenge[] = [
     prompt: "Crea cuatro paneles iguales en una cuadrícula 2 × 2, con fondo lavanda, espacio entre ellos y un título en cada uno.",
     hints: ["Usa cuatro elementos <div> dentro de un contenedor.", "CSS Grid puede colocar dos columnas con `grid-template-columns: repeat(2, 1fr)`.", "Añade `gap`, un color de fondo y `padding` para reproducir el aspecto."],
     rules: [
-      { kind: "html", pattern: "<div", weight: 25, message: "Añade elementos div para construir los paneles." },
-      { kind: "html", pattern: "Panel", weight: 15, message: "Cada panel necesita una etiqueta o título visible." },
+      { kind: "html", pattern: "<div\\b", minMatches: 4, requiredForCompletion: true, weight: 25, message: "Añade los cuatro elementos div de los paneles." },
+      { kind: "html", pattern: "Panel", minMatches: 4, requiredForCompletion: true, weight: 15, message: "Cada uno de los cuatro paneles necesita un título visible." },
       { kind: "css", pattern: "grid-template-columns\\s*:\\s*repeat\\(\\s*2\\s*,\\s*1fr\\s*\\)", weight: 25, message: "Define dos columnas iguales con CSS Grid." },
       { kind: "css", pattern: "gap\\s*:", weight: 15, message: "Añade separación entre paneles usando gap." },
       { kind: "css", pattern: "background(-color)?\\s*:", weight: 10, message: "Aplica un color de fondo a los paneles." },
@@ -203,12 +208,12 @@ export const CHALLENGES: Challenge[] = [
     prompt: "Arma una barra con tres elementos alineados en una sola fila y distribuidos con el mismo espacio entre sí.",
     hints: ["Coloca los elementos dentro de un único contenedor.", "Usa `display: flex` en el contenedor.", "Prueba `justify-content: space-between` y `align-items: center`."],
     rules: [
-      { kind: "html", pattern: "<div|<nav", weight: 20, message: "Agrupa los elementos dentro de un contenedor." },
+      { kind: "html", pattern: "<(?:a|span|li)\\b", minMatches: 3, requiredForCompletion: true, weight: 20, message: "Incluye tres elementos dentro de la barra." },
       { kind: "html", pattern: "Inicio", weight: 15, message: "Incluye el elemento Inicio." },
       { kind: "html", pattern: "Cursos", weight: 15, message: "Incluye el elemento Cursos." },
       { kind: "html", pattern: "Perfil", weight: 15, message: "Incluye el elemento Perfil." },
-      { kind: "css", pattern: "display\\s*:\\s*flex", weight: 20, message: "Activa Flexbox en el contenedor." },
-      { kind: "css", pattern: "space-between", weight: 15, message: "Distribuye los elementos con espacio entre ellos." },
+      { kind: "css", pattern: "display\\s*:\\s*flex", requiredForCompletion: true, weight: 20, message: "Activa Flexbox en el contenedor." },
+      { kind: "css", pattern: "space-between", requiredForCompletion: true, weight: 15, message: "Distribuye los elementos con espacio entre ellos." },
     ],
     expectedHtml: `<nav class="nav"><span>Inicio</span><span>Cursos</span><span>Perfil</span></nav>`,
     expectedCss: `body{font-family:system-ui;background:#f0fdfa;padding:30px}.nav{display:flex;justify-content:space-between;align-items:center;padding:22px 28px;background:white;border-radius:14px;color:#0f766e;font-weight:700}`,
@@ -219,11 +224,11 @@ export const CHALLENGES: Challenge[] = [
     prompt: "Muestra tres tarjetas de cursos en una cuadrícula adaptable; cada tarjeta lleva un título y una breve descripción.",
     hints: ["Crea tres tarjetas dentro de un contenedor común.", "Activa `display: grid` en ese contenedor.", "Combina `repeat(auto-fit, minmax(...))` con `gap` para que la cuadrícula se adapte."],
     rules: [
-      { kind: "html", pattern: "<article|class=[\"']card", weight: 20, message: "Cada curso necesita su propio bloque semántico o tarjeta." },
+      { kind: "html", pattern: "<article\\b|class=[\"'][^\"']*card", minMatches: 3, requiredForCompletion: true, weight: 20, message: "Crea tres tarjetas o bloques semánticos para los cursos." },
       { kind: "html", pattern: "HTML", weight: 15, message: "Incluye el curso de HTML." },
       { kind: "html", pattern: "CSS", weight: 15, message: "Incluye el curso de CSS." },
       { kind: "html", pattern: "JavaScript", weight: 15, message: "Incluye el curso de JavaScript." },
-      { kind: "css", pattern: "display\\s*:\\s*grid", weight: 15, message: "Configura CSS Grid en el contenedor." },
+      { kind: "css", pattern: "display\\s*:\\s*grid", requiredForCompletion: true, weight: 15, message: "Configura CSS Grid en el contenedor." },
       { kind: "css", pattern: "gap\\s*:", weight: 10, message: "Añade espacio entre tarjetas." },
       { kind: "css", pattern: "minmax|auto-fit|auto-fill", weight: 10, message: "Haz que las columnas se adapten al ancho disponible." },
     ],
@@ -236,14 +241,14 @@ export const CHALLENGES: Challenge[] = [
     prompt: "Diseña un formulario de inicio de sesión ordenado con una tabla que alinee las etiquetas, el correo, la contraseña y el botón.",
     hints: ["Usa <form> para agrupar los campos.", "Una tabla con filas y celdas alinea las etiquetas junto a sus controles.", "No olvides que cada etiqueta debe estar vinculada al id de su campo."],
     rules: [
-      { kind: "html", pattern: "<table", weight: 25, message: "Utiliza una tabla para ordenar el formulario." },
-      { kind: "html", pattern: "<form", weight: 20, message: "Agrupa los controles en un formulario." },
-      { kind: "html", pattern: "type=[\"']email", weight: 15, message: "Incluye un campo de correo electrónico." },
-      { kind: "html", pattern: "type=[\"']password", weight: 15, message: "Incluye un campo de contraseña." },
+      { kind: "html", pattern: "<table", requiredForCompletion: true, weight: 25, message: "Utiliza una tabla para ordenar el formulario." },
+      { kind: "html", pattern: "<form", requiredForCompletion: true, weight: 20, message: "Agrupa los controles en un formulario." },
+      { kind: "html", pattern: "type=[\"']email", requiredForCompletion: true, weight: 15, message: "Incluye un campo de correo electrónico." },
+      { kind: "html", pattern: "type=[\"']password", requiredForCompletion: true, weight: 15, message: "Incluye un campo de contraseña." },
       { kind: "html", pattern: "submit|Entrar|Iniciar sesión", weight: 15, message: "Añade una acción visible para iniciar sesión." },
-      { kind: "html", pattern: "<label", weight: 10, message: "Usa etiquetas accesibles para los campos." },
+      { kind: "html", pattern: "<label\\b", minMatches: 2, weight: 10, message: "Asocia una etiqueta accesible con cada campo." },
     ],
-    expectedHtml: `<section class="box"><h1>Bienvenido de nuevo</h1><p>Ingresa a tu cuenta</p><form><table><tr><td><label>Correo</label></td><td><input type="email" placeholder="nombre@correo.com"></td></tr><tr><td><label>Contraseña</label></td><td><input type="password" placeholder="••••••••"></td></tr><tr><td colspan="2"><button>Iniciar sesión</button></td></tr></table></form></section>`,
+    expectedHtml: `<section class="box"><h1>Bienvenido de nuevo</h1><p>Ingresa a tu cuenta</p><form onsubmit="event.preventDefault();event.stopPropagation();document.querySelector('#login-status').textContent='Datos recibidos';"><table><tr><td><label>Correo</label></td><td><input type="email" placeholder="nombre@correo.com"></td></tr><tr><td><label>Contraseña</label></td><td><input type="password" placeholder="••••••••"></td></tr><tr><td colspan="2"><button type="submit">Iniciar sesión</button></td></tr></table></form><p id="login-status" aria-live="polite"></p></section>`,
     expectedCss: `body{font:16px system-ui;background:#edf3ff;padding:32px}.box{max-width:520px;margin:40px auto;background:white;padding:36px;border-radius:18px;box-shadow:0 12px 35px #33558c20}input{padding:12px;border:1px solid #cbd5e1;border-radius:8px}td{padding:8px}button{margin-top:12px;padding:12px 20px;background:#365bd6;color:white;border:0;border-radius:9px}`,
     starterFiles: { "index.html": `<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Formulario de acceso</title><style>/* Diseña tu formulario aquí */</style></head><body><!-- Crea un formulario con una tabla --></body></html>` },
   },
@@ -252,10 +257,10 @@ export const CHALLENGES: Challenge[] = [
     prompt: "Construye una navegación con enlaces a tres archivos reales del proyecto: Inicio, Cursos y Contacto.",
     hints: ["Crea cada página HTML como un archivo separado.", "Los href relativos deben coincidir exactamente con los nombres de tus archivos.", "Prueba los enlaces en la vista previa para comprobar la navegación multipágina."],
     rules: [
-      { kind: "html", pattern: "<nav", weight: 20, message: "Usa una región de navegación." },
-      { kind: "html", pattern: "href=[\"']index\\.html", weight: 20, message: "Incluye un enlace a index.html." },
-      { kind: "html", pattern: "href=[\"']cursos\\.html", weight: 20, message: "Incluye un enlace a cursos.html." },
-      { kind: "html", pattern: "href=[\"']contacto\\.html", weight: 20, message: "Incluye un enlace a contacto.html." },
+      { kind: "html", pattern: "<nav", requiredForCompletion: true, weight: 20, message: "Usa una región de navegación." },
+      { kind: "html", pattern: "href=[\"'](?:\\./)?index\\.html", requiredFiles: ["index.html"], requiredForCompletion: true, weight: 20, message: "Incluye un enlace funcional a index.html." },
+      { kind: "html", pattern: "href=[\"'](?:\\./)?cursos\\.html", requiredFiles: ["cursos.html"], requiredForCompletion: true, weight: 20, message: "Incluye un enlace a cursos.html y crea esa página." },
+      { kind: "html", pattern: "href=[\"'](?:\\./)?contacto\\.html", requiredFiles: ["contacto.html"], requiredForCompletion: true, weight: 20, message: "Incluye un enlace a contacto.html y crea esa página." },
       { kind: "html", pattern: "<main", weight: 10, message: "Agrupa el contenido principal dentro de main." },
       { kind: "html", pattern: "Inicio", weight: 10, message: "El menú debe mostrar Inicio." },
     ],
@@ -268,14 +273,14 @@ export const CHALLENGES: Challenge[] = [
     prompt: "Crea una tarjeta de perfil con nombre, descripción, imagen y un botón usando clases de Bootstrap 5, disponible sin conexión.",
     hints: ["Activa Bootstrap 5 en el panel de bibliotecas del proyecto.", "Combina las clases `card`, `card-body` y `btn`.", "Usa `container`, `shadow` y utilidades de espaciado para completar la presentación."],
     rules: [
-      { kind: "html", pattern: "class=[\"'][^\"']*card", weight: 25, message: "Aplica la clase card de Bootstrap." },
-      { kind: "html", pattern: "card-body", weight: 20, message: "Organiza el contenido en card-body." },
-      { kind: "html", pattern: "class=[\"'][^\"']*btn", weight: 20, message: "Usa el estilo btn de Bootstrap en el botón." },
+      { kind: "html", pattern: "class=[\"'][^\"']*card", requiredLibraries: ["bootstrap"], requiredForCompletion: true, weight: 25, message: "Activa Bootstrap y aplica la clase card." },
+      { kind: "html", pattern: "card-body", requiredForCompletion: true, weight: 20, message: "Organiza el contenido en card-body." },
+      { kind: "html", pattern: "class=[\"'][^\"']*btn", requiredForCompletion: true, weight: 20, message: "Usa el estilo btn de Bootstrap en el botón." },
       { kind: "html", pattern: "<img", weight: 15, message: "Incluye una imagen en el perfil." },
       { kind: "html", pattern: "perfil|desarrollador|estudiante", weight: 10, message: "Incluye una descripción del perfil." },
       { kind: "html", pattern: "container", weight: 10, message: "Usa un contenedor para limitar el contenido." },
     ],
-    expectedHtml: `<div class="container py-5"><article class="card mx-auto shadow" style="max-width:420px"><img src="img/banner.svg" class="card-img-top" alt="Perfil"><div class="card-body"><h2 class="card-title">Alex Rivera</h2><p class="card-text">Estudiante y futuro desarrollador web.</p><a class="btn btn-primary" href="#">Ver proyectos</a></div></article></div>`,
+    expectedHtml: `<div class="container py-5"><article class="card mx-auto shadow" style="max-width:420px"><img src="img/banner.svg" class="card-img-top" alt="Perfil"><div class="card-body"><h2 class="card-title">Alex Rivera</h2><p class="card-text">Estudiante y futuro desarrollador web.</p><button class="btn btn-primary" type="button" onclick="this.textContent='¡Gracias, Alex!'">Ver proyectos</button></div></article></div>`,
     starterFiles: { "index.html": `<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Perfil</title></head><body><!-- Crea una tarjeta de perfil con Bootstrap --></body></html>` },
   },
   {
@@ -283,14 +288,14 @@ export const CHALLENGES: Challenge[] = [
     prompt: "Crea un botón que cambie un mensaje en pantalla al pulsarlo y muestre una respuesta clara en la consola.",
     hints: ["Asigna un id al mensaje y otro al botón.", "Usa `document.querySelector` para seleccionar ambos elementos.", "Conecta un evento `click` con `addEventListener` y actualiza `textContent`."],
     rules: [
-      { kind: "html", pattern: "<button", weight: 15, message: "Añade un botón interactivo." },
+      { kind: "html", pattern: "<button", requiredForCompletion: true, weight: 15, message: "Añade un botón interactivo." },
       { kind: "html", pattern: "id=[\"'][^\"']+", weight: 15, message: "Asigna un id a los elementos que actualizarás." },
-      { kind: "js", pattern: "addEventListener\\s*\\(", weight: 25, message: "Escucha el evento click con addEventListener." },
-      { kind: "js", pattern: "textContent|innerHTML", weight: 20, message: "Cambia el contenido de un elemento del DOM." },
+      { kind: "js", pattern: "addEventListener\\s*\\(", requiredForCompletion: true, weight: 25, message: "Escucha el evento click con addEventListener." },
+      { kind: "js", pattern: "textContent|innerHTML", requiredForCompletion: true, weight: 20, message: "Cambia el contenido de un elemento del DOM." },
       { kind: "js", pattern: "console\\.log", weight: 15, message: "Registra una confirmación en la consola." },
       { kind: "js", pattern: "querySelector|getElementById", weight: 10, message: "Selecciona los elementos desde el DOM." },
     ],
-    expectedHtml: `<section class="box"><h1>Saludo interactivo</h1><p id="mensaje">El mensaje cambiará al pulsar el botón.</p><button id="cambiar">Cambiar mensaje</button></section>`,
+    expectedHtml: `<section class="box"><h1>Saludo interactivo</h1><p id="mensaje">El mensaje cambiará al pulsar el botón.</p><button id="cambiar">Cambiar mensaje</button></section><script>document.querySelector("#cambiar")?.addEventListener("click",()=>{document.querySelector("#mensaje").textContent="¡El DOM respondió al clic!";console.log("Interacción de referencia");});</script>`,
     expectedCss: `body{font-family:system-ui;background:#ecfeff;padding:36px}.box{max-width:600px;margin:30px auto;padding:32px;background:white;border-radius:18px;box-shadow:0 12px 30px #0e749020}button{padding:12px 18px;background:#0e7490;color:white;border:0;border-radius:9px;cursor:pointer}`,
     starterFiles: { "index.html": `<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DOM</title><style>body{font-family:system-ui;padding:32px}</style></head><body><!-- Añade mensaje y botón --><script>// Escribe aquí la interacción</script></body></html>` },
   },
@@ -299,10 +304,10 @@ export const CHALLENGES: Challenge[] = [
     prompt: "Practica variables PHP: crea un arreglo de nombres, recórrelo y muestra un saludo para cada persona.",
     hints: ["Declara el arreglo con una variable como `$nombres = [...]`.", "Empieza con `foreach ($nombres as $nombre)`.", "Usa `echo` para combinar texto con cada nombre."],
     rules: [
-      { kind: "php", pattern: "\\$[a-zA-Z_][\\w]*\\s*=", weight: 25, message: "Declara una variable de PHP." },
-      { kind: "php", pattern: "\\[[^\\]]+,", weight: 15, message: "Crea un arreglo con varios valores." },
-      { kind: "php", pattern: "foreach\\s*\\(", weight: 25, message: "Recorre el arreglo con foreach." },
-      { kind: "php", pattern: "echo\\s+", weight: 25, message: "Imprime cada saludo con echo." },
+      { kind: "php", pattern: "\\$[a-zA-Z_][\\w]*\\s*=", requiredForCompletion: true, weight: 25, message: "Declara una variable de PHP." },
+      { kind: "php", pattern: "\\[[^\\]]+,", requiredForCompletion: true, weight: 15, message: "Crea un arreglo con varios valores." },
+      { kind: "php", pattern: "foreach\\s*\\(", requiredForCompletion: true, weight: 25, message: "Recorre el arreglo con foreach." },
+      { kind: "php", pattern: "echo\\s+", requiredForCompletion: true, weight: 25, message: "Imprime cada saludo con echo, incluso si está dentro del bucle." },
       { kind: "php", pattern: "Ana|Luis|Marta|CodeLan", weight: 10, message: "Prueba el saludo con nombres de ejemplo." },
     ],
     expectedHtml: `<section class="box"><h1>Saludos</h1><ul><li>¡Hola, Ana!</li><li>¡Hola, Luis!</li><li>¡Hola, Marta!</li></ul></section>`,
@@ -314,8 +319,8 @@ export const CHALLENGES: Challenge[] = [
     prompt: "Construye una ficha de presentación: utiliza una hoja CSS externa para el diseño base y un estilo interno para el título.",
     hints: ["Guarda el diseño general en css/estilos.css.", "Enlaza el archivo con una etiqueta <link> en el head.", "Añade un bloque <style> interno para personalizar el color o subrayado del h1."],
     rules: [
-      { kind: "html", pattern: "<link[^>]+\\.css", weight: 25, message: "Enlaza una hoja de estilos externa." },
-      { kind: "html", pattern: "<style", weight: 20, message: "Añade una regla CSS interna." },
+      { kind: "html", pattern: "<link[^>]+\\.css", requiredFiles: ["css/estilos.css"], requiredForCompletion: true, weight: 25, message: "Enlaza y crea una hoja de estilos externa." },
+      { kind: "html", pattern: "<style", requiredForCompletion: true, weight: 20, message: "Añade una regla CSS interna." },
       { kind: "html", pattern: "<h1", weight: 15, message: "Incluye un título principal." },
       { kind: "css", pattern: "background(-color)?\\s*:", weight: 15, message: "Aplica un color de fondo." },
       { kind: "css", pattern: "border-radius\\s*:", weight: 15, message: "Redondea las esquinas de la ficha." },
@@ -330,14 +335,14 @@ export const CHALLENGES: Challenge[] = [
     prompt: "Crea una portada con una imagen local, un título superpuesto o cercano y un botón de llamada a la acción.",
     hints: ["Guarda el banner dentro de img/ o usa el generador SVG del explorador.", "Añade un <img> con texto alternativo descriptivo.", "Combina la imagen con un título y un botón accesible."],
     rules: [
-      { kind: "html", pattern: "<img[^>]+src=[\"']img/", weight: 30, message: "Carga una imagen desde la carpeta local img/." },
-      { kind: "html", pattern: "<h1", weight: 20, message: "Añade un título principal a la portada." },
-      { kind: "html", pattern: "<button|class=[\"'][^\"']*btn", weight: 20, message: "Incluye una llamada a la acción." },
+      { kind: "html", pattern: "<img\\b[^>]*\\bsrc\\s*=[\"']img/", requiresLocalImage: true, requiredForCompletion: true, weight: 30, message: "Carga desde img/ una imagen que exista en el proyecto." },
+      { kind: "html", pattern: "<h1", requiredForCompletion: true, weight: 20, message: "Añade un título principal a la portada." },
+      { kind: "html", pattern: "<button|class=[\"'][^\"']*btn", requiredForCompletion: true, weight: 20, message: "Incluye una llamada a la acción." },
       { kind: "html", pattern: "alt=[\"'][^\"']+", weight: 15, message: "Describe la imagen con un texto alternativo." },
       { kind: "css", pattern: "display\\s*:\\s*(flex|grid)", weight: 15, message: "Usa Flexbox o Grid para colocar el contenido." },
     ],
-    expectedHtml: `<section class="hero"><img src="img/banner.svg" alt="Banner creativo"><div><p class="eyebrow">APRENDE · CREA · COMPARTE</p><h1>Tu próxima idea empieza aquí</h1><button>Explorar</button></div></section>`,
-    expectedCss: `body{font-family:system-ui;background:#121735;padding:28px}.hero{max-width:840px;margin:30px auto;background:#202a58;border-radius:20px;overflow:hidden;color:white}.hero img{width:100%;display:block}.hero div{padding:26px}.eyebrow{color:#68e0cb;letter-spacing:.16em;font-size:12px}h1{font-size:clamp(28px,5vw,46px);margin:10px 0 18px}button{padding:12px 20px;border:0;border-radius:9px;background:#65dfc5;color:#132044;font-weight:700}`,
+    expectedHtml: `<section class="hero"><img src="img/banner.svg" alt="Banner creativo"><div><p class="eyebrow">APRENDE · CREA · COMPARTE</p><h1>Tu próxima idea empieza aquí</h1><button onclick="this.textContent='¡Vamos!'">Explorar</button></div></section>`,
+    expectedCss: `body{font-family:system-ui;background:#121735;padding:28px}.hero{display:grid;gap:16px;max-width:840px;margin:30px auto;background:#202a58;border-radius:20px;overflow:hidden;color:white}.hero img{width:100%;display:block}.hero div{padding:26px}.eyebrow{color:#68e0cb;letter-spacing:.16em;font-size:12px}h1{font-size:clamp(28px,5vw,46px);margin:10px 0 18px}button{padding:12px 20px;border:0;border-radius:9px;background:#65dfc5;color:#132044;font-weight:700}`,
     starterFiles: { "index.html": `<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Banner</title><style>/* Diseña una portada visual */</style></head><body><!-- Añade una imagen local, un título y un botón --></body></html>` },
   },
 ];

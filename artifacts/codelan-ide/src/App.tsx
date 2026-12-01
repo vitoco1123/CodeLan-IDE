@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Activity, AlertTriangle, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpFromLine,
+  Activity, AlertTriangle, Archive, ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpFromLine,
   BookOpen, Braces, Check, ChevronDown, ChevronRight, CircleHelp, Code2, CodeXml,
   Columns2, Copy, Download, File, FileCode2, FilePlus2, FileText, Folder, FolderPlus,
-  ImagePlus, Lightbulb, ListTree, LoaderCircle, Menu, Moon, MoreHorizontal, PanelLeftClose,
+  Database, ImagePlus, Layers3, Lightbulb, ListTree, LoaderCircle, LockKeyhole, Menu, Moon, MoreHorizontal, PanelLeftClose,
   Play, Plus, RefreshCw, Search, Settings2, ShieldCheck, Smartphone, Sparkles, Sun,
   Terminal, Trash2, Upload, Wifi, WifiOff, X,
 } from "lucide-react";
@@ -562,11 +562,11 @@ function App() {
       commitWorkspace((current) => ({
         ...current,
         challengeScores: { ...current.challengeScores, [activeChallenge.id]: Math.max(current.challengeScores?.[activeChallenge.id] ?? 0, score) },
-        completedChallenges: score >= 75 && !current.completedChallenges.includes(activeChallenge.id)
+        completedChallenges: result.passed && !current.completedChallenges.includes(activeChallenge.id)
           ? [...current.completedChallenges, activeChallenge.id]
           : current.completedChallenges,
       }));
-      showToast(score >= 75 ? "Reto superado. Tu avance quedó guardado." : "Evaluación lista. Revisa las sugerencias y vuelve a intentarlo.");
+      showToast(result.passed ? "Reto superado. Tu avance quedó guardado." : "Evaluación lista. Revisa las sugerencias y vuelve a intentarlo.");
     } catch (error) {
       reportAppError("No se pudo evaluar el reto", error);
       showToast("No se pudo evaluar este reto.");
@@ -684,9 +684,13 @@ function App() {
         : current.libraries.filter((item) => item !== libraryId),
       updatedAt: Date.now(),
     }));
-    setPreviewProject((current) => current?.id === project?.id
-      ? { ...current, libraries: enabled ? [...new Set([...current.libraries, libraryId])] : current.libraries.filter((item) => item !== libraryId) }
-      : current);
+    setPreviewProject((current) => {
+      if (!current || current.id !== project?.id) return current;
+      const libraries = enabled
+        ? [...new Set([...current.libraries, libraryId])]
+        : current.libraries.filter((item) => item !== libraryId);
+      return { ...current, libraries };
+    });
     showToast(enabled ? "Librería offline activada." : "Librería desactivada.");
   }
 
@@ -791,7 +795,7 @@ function App() {
 
   useEffect(() => {
     const theme = workspace?.settings.theme ?? "dark";
-    document.documentElement.classList.toggle("dark", theme !== "light");
+    document.documentElement.classList.toggle("dark", theme !== "dark");
     document.documentElement.dataset.editorTheme = theme;
   }, [workspace?.settings.theme]);
 
@@ -886,13 +890,45 @@ function App() {
           {visibleTree.map((node) => {
             const selected = node.kind === "file" && node.path === activeFile;
             const expanded = expandedFolders.has(node.path);
-            return node.kind === "folder"
-              ? <button type="button" role="treeitem" aria-expanded={expanded} className="tree-folder tree-row" key={`folder-${node.path}`} style={{ paddingLeft: `${8 + node.depth * 14}px` }} onClick={() => setExpandedFolders((current) => { const next = new Set(current); if (next.has(node.path)) next.delete(node.path); else next.add(node.path); return next; }} data-testid={`tree-folder-${node.path.replaceAll("/", "-")}`}>
-                {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}<Folder size={14} className="folder-icon" /><span>{activeFileName(node.path)}</span>
+            if (node.kind === "folder") {
+              return (
+                <button
+                  type="button"
+                  role="treeitem"
+                  aria-expanded={expanded}
+                  className="tree-folder tree-row"
+                  key={`folder-${node.path}`}
+                  style={{ paddingLeft: `${8 + node.depth * 14}px` }}
+                  onClick={() => setExpandedFolders((current) => {
+                    const next = new Set(current);
+                    if (next.has(node.path)) next.delete(node.path);
+                    else next.add(node.path);
+                    return next;
+                  })}
+                  data-testid={`tree-folder-${node.path.replaceAll("/", "-")}`}
+                >
+                  {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                  <Folder size={14} className="folder-icon" />
+                  <span>{activeFileName(node.path)}</span>
+                </button>
+              );
+            }
+            return (
+              <button
+                type="button"
+                role="treeitem"
+                aria-selected={selected}
+                className={`file-row tree-row ${selected ? "active" : ""}`}
+                key={`file-${node.path}`}
+                style={{ paddingLeft: `${23 + node.depth * 14}px` }}
+                onClick={() => openFile(node.path)}
+                data-testid={`file-row-${node.path.replaceAll("/", "-")}`}
+              >
+                {fileIcon(node.path)}
+                <span className="tree-file-name">{activeFileName(node.path)}</span>
+                {dirtyFiles.has(node.path) && <i className="unsaved-dot" title="Cambios sin guardar" />}
               </button>
-              : <button type="button" role="treeitem" aria-selected={selected} className={`file-row tree-row ${selected ? "active" : ""}`} key={`file-${node.path}`} style={{ paddingLeft: `${23 + node.depth * 14}px` }} onClick={() => openFile(node.path)} data-testid={`file-row-${node.path.replaceAll("/", "-")}`}>
-                {fileIcon(node.path)}<span className="tree-file-name">{activeFileName(node.path)}</span>{dirtyFiles.has(node.path) && <i className="unsaved-dot" title="Cambios sin guardar" />}
-              </button>;
+            );
           })}
           {Object.keys(project.files).length === 0 && <div className="empty-files"><File size={16} /><span>No hay archivos todavía.</span><button type="button" onClick={() => showPrompt("new-file", undefined, "index.html")} data-testid="button-empty-new-file">Crear index.html</button></div>}
         </div>
@@ -979,12 +1015,29 @@ function App() {
             </div>
           </div>
           <div className="bottom-panel-content" data-testid={bottomTab === "console" ? "text-console-output" : "list-problems"}>
-            {bottomTab === "console" ? consoleEntries.length
-              ? consoleEntries.map((entry) => <div className={`console-line console-${entry.level}`} key={entry.id}><time>{entry.time}</time><span className="console-badge">{entry.level === "system" ? "IDE" : entry.level.toUpperCase()}</span><span className="console-text">{entry.text}</span></div>)
-              : <div className="console-empty">La consola está limpia. Pulsa Ejecutar y prueba tu proyecto.</div>
-              : problems.length
-                ? problems.map((problem, index) => <div className={`problem-line problem-${problem.severity}`} key={`${problem.file}-${index}`}><span>{problem.severity === "error" ? <AlertTriangle size={14} /> : <CircleHelp size={14} />}</span><strong>{problem.file}</strong><span>{problem.message}</span></div>
-                : <div className="console-empty"><Check size={14} /> No se encontraron problemas básicos en los archivos.</div>}
+            {bottomTab === "console" ? (
+              consoleEntries.length ? (
+                consoleEntries.map((entry) => (
+                  <div className={`console-line console-${entry.level}`} key={entry.id}>
+                    <time>{entry.time}</time>
+                    <span className="console-badge">{entry.level === "system" ? "IDE" : entry.level.toUpperCase()}</span>
+                    <span className="console-text">{entry.text}</span>
+                  </div>
+                ))
+              ) : (
+                <div className="console-empty">La consola está limpia. Pulsa Ejecutar y prueba tu proyecto.</div>
+              )
+            ) : problems.length ? (
+              problems.map((problem, index) => (
+                <div className={`problem-line problem-${problem.severity}`} key={`${problem.file}-${index}`}>
+                  <span>{problem.severity === "error" ? <AlertTriangle size={14} /> : <CircleHelp size={14} />}</span>
+                  <strong>{problem.file}</strong>
+                  <span>{problem.message}</span>
+                </div>
+              ))
+            ) : (
+              <div className="console-empty"><Check size={14} /> No se encontraron problemas básicos en los archivos.</div>
+            )}
           </div>
         </section>}
 

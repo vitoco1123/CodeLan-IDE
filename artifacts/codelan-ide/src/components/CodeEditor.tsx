@@ -7,11 +7,11 @@ import { javascript } from "@codemirror/lang-javascript";
 import { markdown } from "@codemirror/lang-markdown";
 import { php } from "@codemirror/lang-php";
 import { sql } from "@codemirror/lang-sql";
-import { bracketMatching, defaultHighlightStyle, foldGutter, indentOnInput, lineNumbers, syntaxHighlighting, HighlightStyle } from "@codemirror/language";
+import { bracketMatching, defaultHighlightStyle, foldGutter, indentOnInput, syntaxHighlighting, HighlightStyle } from "@codemirror/language";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { tags } from "@lezer/highlight";
 import { searchKeymap } from "@codemirror/search";
-import { EditorView, highlightActiveLine, highlightActiveLineGutter, keymap } from "@codemirror/view";
+import { EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
 import type { ThemeName } from "@/lib/model";
 import { getLanguage } from "@/lib/project";
 
