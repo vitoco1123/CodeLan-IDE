@@ -24,10 +24,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Instalar dependencias y compilar web
+      - name: Instalar pnpm y dependencias
         run: |
-          npm install
-          npm run build
+          npm install -g pnpm
+          pnpm install
+          pnpm run build
 
       - name: Configurar Capacitor y plataforma Android
         run: |
@@ -35,7 +36,7 @@ jobs:
           if [ -d "dist/public" ]; then
             WEB_DIR="dist/public"
           fi
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          pnpm add @capacitor/core @capacitor/cli @capacitor/android
           if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
             npx cap init "CodeLan IDE" "com.vitoco.codelan" --web-dir="$WEB_DIR"
           fi
