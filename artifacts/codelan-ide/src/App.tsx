@@ -154,6 +154,9 @@ function App() {
   const [toolboxOpen, setToolboxOpen] = useState(true);
   const [snippetsOpen, setSnippetsOpen] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
+  const [editorFocused, setEditorFocused] = useState(false);
+  const [mobileViewport, setMobileViewport] = useState(() => window.matchMedia("(max-width: 767px)").matches);
+  const [keyboardInset, setKeyboardInset] = useState(0);
   const [editorPosition, setEditorPosition] = useState({ line: 1, column: 1 });
   const [importBusy, setImportBusy] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
@@ -300,6 +303,7 @@ function App() {
 
   function runCode() {
     refreshPreview(false);
+    if (window.matchMedia("(max-width: 767px)").matches) hideMobileKeyboard();
     const snapshot = workspaceRef.current;
     if (snapshot) {
       setSaveStatus("saving");
@@ -925,6 +929,7 @@ function App() {
         : 0;
       const inset = keyboardInset >= 100 ? Math.round(keyboardInset) : 0;
       document.documentElement.style.setProperty("--mobile-keyboard-inset", `${inset}px`);
+      setKeyboardInset((current) => current === inset ? current : inset);
     };
     syncKeyboardInset();
     window.addEventListener("resize", syncKeyboardInset);
@@ -937,6 +942,23 @@ function App() {
       document.documentElement.style.setProperty("--mobile-keyboard-inset", "0px");
     };
   }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const updateViewport = () => setMobileViewport(media.matches);
+    updateViewport();
+    media.addEventListener("change", updateViewport);
+    return () => media.removeEventListener("change", updateViewport);
+  }, []);
+
+  useEffect(() => {
+    const isTypingOnMobile = activeTab === "editor" && mobileViewport && (editorFocused || keyboardInset > 0);
+    if (isTypingOnMobile && !toolboxOpen) setToolboxOpen(true);
+  }, [activeTab, mobileViewport, editorFocused, keyboardInset, toolboxOpen]);
+
+  useEffect(() => {
+    setEditorFocused(false);
+  }, [activeTab, activeFile]);
 
   useEffect(() => {
     const receiveError = (event: Event) => {
@@ -983,10 +1005,12 @@ function App() {
   const activeScore = workspace.challengeScores?.[activeChallenge.id];
   const geminiEnabled = Boolean(settings.geminiKey.trim());
   const hasSidebar = settings.sidebarOpen;
+  const mobileEditorActive = activeTab === "editor" && mobileViewport && (editorFocused || keyboardInset > 0);
   const rootClass = [
     "app-shell",
     hasSidebar ? "" : "sidebar-collapsed",
     focusMode ? "focus-mode" : "",
+    mobileEditorActive ? "mobile-editor-active" : "",
     activeTab === "editor" && toolboxOpen ? "mobile-tools-open" : "",
     activeTab === "editor" && !toolboxOpen ? "mobile-tools-collapsed" : "",
     activeTab === "editor" && snippetsOpen ? "mobile-snippets-open" : "",
@@ -1112,7 +1136,7 @@ function App() {
           <span className="project-file-count">{Object.keys(project.files).length} archivos</span>
         </div>
 
-        {activeTab === "editor" && <div className={`editor-layout${settings.previewMode === "split" && !focusMode ? " editor-with-preview" : ""}`} data-testid="panel-editor">
+        {activeTab === "editor" && <div className={`editor-layout${settings.previewMode === "split" && !focusMode && !mobileEditorActive ? " editor-with-preview" : ""}`} data-testid="panel-editor">
           <section className="editor-column">
             <div className="file-tabs" role="tablist" aria-label="Archivos abiertos">
               {openFiles.map((path) => <div className={`file-tab ${activeFile === path ? "active" : ""}`} role="presentation" key={path}>
@@ -1148,6 +1172,7 @@ function App() {
                   onSave={saveNow}
                   onRun={runCode}
                   onView={(view) => { editorViewRef.current = view; }}
+                  onFocusChange={setEditorFocused}
                 />
                 : <div className="editor-empty"><Code2 size={25} /><strong>Selecciona un archivo</strong><p>Elige un archivo del explorador o crea uno nuevo.</p><button type="button" className="button primary" onClick={() => showPrompt("new-file", undefined, "")} data-testid="button-editor-new-file"><FilePlus2 size={14} /> Crear archivo</button></div>}
             </div>
@@ -1156,7 +1181,7 @@ function App() {
               <div className="status-group"><span>{getLanguage(activeFile).toUpperCase()}</span><span className="local-status"><i /> Local · sin servidor</span></div>
             </div>
           </section>
-          {settings.previewMode === "split" && !focusMode && <PreviewPanel
+          {settings.previewMode === "split" && !focusMode && !mobileEditorActive && <PreviewPanel
             srcDoc={previewDoc}
             mode="split"
             deviceSize={settings.deviceSize}
@@ -1246,7 +1271,7 @@ function App() {
       </main>
     </div>
 
-    {(settings.previewMode === "float" || settings.previewMode === "full") && !focusMode && <PreviewPanel
+    {(settings.previewMode === "float" || settings.previewMode === "full") && !focusMode && !mobileEditorActive && <PreviewPanel
       srcDoc={previewDoc}
       mode={settings.previewMode}
       deviceSize={settings.deviceSize}

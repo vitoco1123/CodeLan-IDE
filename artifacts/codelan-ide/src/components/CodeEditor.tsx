@@ -26,6 +26,7 @@ export interface CodeEditorProps {
   onSave: () => void;
   onRun: () => void;
   onView: (view: EditorView | null) => void;
+  onFocusChange?: (focused: boolean) => void;
 }
 
 const palette: Record<ThemeName, { background: string; foreground: string; active: string; gutter: string; selection: string; keyword: string; string: string; comment: string; variable: string; number: string; function: string; type: string }> = {
@@ -92,20 +93,34 @@ function languageExtension(path: string): Extension {
 }
 
 export function CodeEditor({
-  path, value, theme, autocompleteEnabled, fontSize, onChange, onCursorChange, onSave, onRun, onView,
+  path, value, theme, autocompleteEnabled, fontSize, onChange, onCursorChange, onSave, onRun, onView, onFocusChange,
 }: CodeEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const themeCompartment = useRef(new Compartment());
   const languageCompartment = useRef(new Compartment());
   const completionCompartment = useRef(new Compartment());
-  const callbackRef = useRef({ onChange, onCursorChange, onSave, onRun });
-  callbackRef.current = { onChange, onCursorChange, onSave, onRun };
+  const callbackRef = useRef({ onChange, onCursorChange, onSave, onRun, onFocusChange });
+  callbackRef.current = { onChange, onCursorChange, onSave, onRun, onFocusChange };
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     let view: EditorView | null = null;
+    let focusFrame = 0;
+    let disposed = false;
+    const handleFocusIn = () => {
+      try { callbackRef.current.onFocusChange?.(true); }
+      catch (error) { console.error("CodeLan editor focus tracking failed:", error); }
+    };
+    const handleFocusOut = () => {
+      window.cancelAnimationFrame(focusFrame);
+      focusFrame = window.requestAnimationFrame(() => {
+        if (disposed) return;
+        try { callbackRef.current.onFocusChange?.(view?.hasFocus ?? false); }
+        catch (error) { console.error("CodeLan editor focus tracking failed:", error); }
+      });
+    };
     try {
       const state = EditorState.create({
         doc: value,
@@ -147,6 +162,8 @@ export function CodeEditor({
         ],
       });
       view = new EditorView({ state, parent: host });
+      view.dom.addEventListener("focusin", handleFocusIn);
+      view.dom.addEventListener("focusout", handleFocusOut);
       viewRef.current = view;
       onView(view);
     } catch (error) {
@@ -157,6 +174,10 @@ export function CodeEditor({
       host.replaceChildren(fallback);
     }
     return () => {
+      disposed = true;
+      window.cancelAnimationFrame(focusFrame);
+      view?.dom.removeEventListener("focusin", handleFocusIn);
+      view?.dom.removeEventListener("focusout", handleFocusOut);
       try {
         view?.destroy();
       } catch (error) {
