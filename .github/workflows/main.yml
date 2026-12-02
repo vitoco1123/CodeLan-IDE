@@ -13,10 +13,16 @@ jobs:
       - name: Descargar código del repositorio
         uses: actions/checkout@v4
 
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: 'pnpm'
 
       - name: Configurar Java JDK 17
         uses: actions/setup-java@v4
@@ -24,10 +30,9 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Instalar pnpm y dependencias
+      - name: Instalar dependencias y compilar web
         run: |
-          npm install -g pnpm
-          pnpm install
+          pnpm install --no-frozen-lockfile
           pnpm run build
 
       - name: Configurar Capacitor y plataforma Android
@@ -36,7 +41,7 @@ jobs:
           if [ -d "dist/public" ]; then
             WEB_DIR="dist/public"
           fi
-          pnpm add @capacitor/core @capacitor/cli @capacitor/android
+          pnpm add -w @capacitor/core @capacitor/cli @capacitor/android
           if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
             npx cap init "CodeLan IDE" "com.vitoco.codelan" --web-dir="$WEB_DIR"
           fi
