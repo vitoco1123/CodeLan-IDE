@@ -507,3 +507,196 @@ kbd{padding:3px 5px;border:1px solid hsl(var(--border));border-radius:4px;backgr
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+@media(max-width:700px){
+  .mobile-tools-open .main-area{
+    padding-bottom:calc(128px + env(safe-area-inset-bottom) + var(--mobile-keyboard-inset,0px));
+  }
+  .mobile-snippets-open .main-area{
+    padding-bottom:calc(170px + env(safe-area-inset-bottom) + var(--mobile-keyboard-inset,0px));
+  }
+  .mobile-tools-collapsed .main-area{
+    padding-bottom:calc(46px + env(safe-area-inset-bottom) + var(--mobile-keyboard-inset,0px));
+  }
+  .mobile-dock{
+    position:fixed;
+    z-index:90;
+    left:0;
+    right:0;
+    bottom:var(--mobile-keyboard-inset,0px);
+    width:auto;
+    max-width:100vw;
+    height:auto;
+    max-height:calc(100dvh - var(--mobile-keyboard-inset,0px) - 64px);
+    flex:none;
+    display:flex;
+    gap:3px;
+    overflow:hidden;
+    padding:4px max(6px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px, env(safe-area-inset-left));
+    border-top:1px solid hsl(var(--border));
+    background:hsl(var(--card));
+    box-shadow:0 -6px 20px rgba(16,25,23,.12);
+    touch-action:pan-y;
+  }
+  .mobile-dock.is-collapsed{padding-top:3px}
+  .dock-head{
+    min-width:0;
+    height:38px;
+    flex:0 0 38px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+  }
+  .dock-title{
+    min-width:0;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    color:hsl(var(--muted-foreground));
+    font-size:10px;
+    font-weight:700;
+    white-space:nowrap;
+  }
+  .dock-utilities{display:flex;align-items:center;gap:2px}
+  .dock-utility{
+    width:40px;
+    height:40px;
+    flex:0 0 40px;
+    display:grid;
+    place-items:center;
+    border:0;
+    border-radius:7px;
+    background:transparent;
+    color:hsl(var(--foreground));
+    touch-action:manipulation;
+  }
+  .dock-utility:active,.dock-utility.active{background:hsl(var(--sidebar-accent));color:hsl(var(--primary))}
+  .dock-symbols{
+    width:100%;
+    min-width:0;
+    height:40px;
+    flex:0 0 40px;
+    display:flex;
+    align-items:center;
+    gap:5px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    padding:0 1px;
+    scrollbar-width:none;
+    overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .dock-symbols::-webkit-scrollbar,.dock-actions::-webkit-scrollbar,.dock-snippet-menu::-webkit-scrollbar{display:none}
+  .dock-key{
+    height:40px;
+    min-width:42px;
+    flex:0 0 auto;
+    padding:0 9px;
+    border:1px solid hsl(var(--border));
+    border-radius:7px;
+    background:hsl(var(--background));
+    color:hsl(var(--foreground));
+    font:12px var(--app-font-mono);
+    white-space:nowrap;
+    touch-action:manipulation;
+    user-select:none;
+  }
+  .dock-pair-key{font-weight:750}
+  .dock-key:active,.dock-action:active{background:hsl(var(--sidebar-accent));color:hsl(var(--primary))}
+  .dock-actions{
+    width:100%;
+    min-width:0;
+    height:42px;
+    flex:0 0 42px;
+    display:flex;
+    justify-content:flex-start;
+    align-items:center;
+    gap:5px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    padding:0 1px;
+    scrollbar-width:none;
+    overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .dock-action{
+    width:42px;
+    min-width:42px;
+    height:40px;
+    flex:0 0 42px;
+    display:grid;
+    place-items:center;
+    border:1px solid hsl(var(--border));
+    border-radius:7px;
+    background:hsl(var(--background));
+    color:hsl(var(--foreground));
+    font-size:15px;
+    touch-action:manipulation;
+    user-select:none;
+  }
+  .dock-action-word{width:54px;flex-basis:54px;font-size:10px;font-weight:700}
+  .dock-save{background:hsl(var(--primary));border-color:hsl(var(--primary));color:hsl(var(--primary-foreground))}
+  .dock-snippet-menu{
+    width:100%;
+    min-width:0;
+    min-height:38px;
+    max-height:min(44px,calc(100dvh - var(--mobile-keyboard-inset,0px) - 150px));
+    flex:0 0 auto;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    padding:0 1px;
+    scrollbar-width:none;
+    overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .dock-snippet{
+    height:34px;
+    min-width:max-content;
+    display:flex;
+    align-items:center;
+    gap:5px;
+    padding:0 9px;
+    border:1px solid hsl(var(--border));
+    border-radius:7px;
+    background:hsl(var(--background));
+    color:hsl(var(--foreground));
+    font-size:10px;
+    touch-action:manipulation;
+  }
+  .dock-snippet span{color:hsl(var(--primary));font:700 8px var(--app-font-mono)}
+  .dock-reopen{
+    width:100%;
+    min-height:40px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    border:0;
+    background:transparent;
+    color:hsl(var(--foreground));
+    font-size:11px;
+    font-weight:700;
+    touch-action:manipulation;
+  }
+  .dock-reopen>svg:last-child{transform:rotate(180deg)}
+  .focus-mode .topbar,
+  .focus-mode .rail,
+  .focus-mode .sidepanel,
+  .focus-mode .sidebar-dismiss,
+  .focus-mode .workspace-tabs,
+  .focus-mode .file-tabs,
+  .focus-mode .code-toolbar,
+  .focus-mode .editor-status,
+  .focus-mode .bottom-panel{display:none!important}
+  .focus-mode .workspace{padding-bottom:0}
+  .focus-mode .main-area{width:100%;padding-bottom:calc(128px + env(safe-area-inset-bottom) + var(--mobile-keyboard-inset,0px))}
+  .focus-mode.mobile-snippets-open .main-area{padding-bottom:calc(170px + env(safe-area-inset-bottom) + var(--mobile-keyboard-inset,0px))}
+  .focus-mode.mobile-tools-collapsed .main-area{padding-bottom:calc(46px + env(safe-area-inset-bottom) + var(--mobile-keyboard-inset,0px))}
+  .focus-mode .editor-layout{min-height:0;flex:1}
+  .focus-mode .editor-column{min-height:0;flex:1}
+  .dock-utility:focus-visible,.dock-key:focus-visible,.dock-action:focus-visible,.dock-snippet:focus-visible,.dock-reopen:focus-visible{outline:2px solid hsl(var(--ring));outline-offset:-2px}
+}

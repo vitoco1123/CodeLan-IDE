@@ -7,7 +7,7 @@ import {
   Play, Plus, RefreshCw, Search, Settings2, ShieldCheck, Smartphone, Sparkles, Sun,
   Scissors, Terminal, Trash2, Upload, Wifi, WifiOff, X,
 } from "lucide-react";
-import { cursorCharLeft, cursorCharRight, selectAll } from "@codemirror/commands";
+import { cursorCharLeft, cursorCharRight, isolateHistory, selectAll } from "@codemirror/commands";
 import { openSearchPanel } from "@codemirror/search";
 import type { EditorView } from "@codemirror/view";
 import { CodeEditor, editorRedo, editorUndo } from "@/components/CodeEditor";
@@ -324,8 +324,21 @@ function App() {
       changes: { from: selection.from, to: selection.to, insert: text },
       selection: { anchor: selection.from + Math.max(0, Math.min(cursorOffset, text.length)) },
       userEvent: "input.type",
+      annotations: isolateHistory.of("full"),
     });
     view.focus();
+  }
+
+  function undoInEditor() {
+    const view = editorViewRef.current;
+    editorUndo(view);
+    view?.focus();
+  }
+
+  function redoInEditor() {
+    const view = editorViewRef.current;
+    editorRedo(view);
+    view?.focus();
   }
 
   function insertDockSymbol(symbol: (typeof dockSymbols)[number]) {
@@ -1274,8 +1287,8 @@ function App() {
           >{symbol.label}</button>)}
         </div>
         <div className="dock-actions" aria-label="Acciones rápidas del editor">
-          <button type="button" className="dock-action" onClick={() => editorUndo(editorViewRef.current)} aria-label="Deshacer" title="Deshacer (Ctrl+Z)" data-testid="dock-undo"><ArrowLeft size={16} /></button>
-          <button type="button" className="dock-action" onClick={() => editorRedo(editorViewRef.current)} aria-label="Rehacer" title="Rehacer (Ctrl+Y)" data-testid="dock-redo"><ArrowRight size={16} /></button>
+          <button type="button" className="dock-action" onClick={undoInEditor} aria-label="Deshacer" title="Deshacer (Ctrl+Z)" data-testid="dock-undo"><ArrowLeft size={16} /></button>
+          <button type="button" className="dock-action" onClick={redoInEditor} aria-label="Rehacer" title="Rehacer (Ctrl+Y)" data-testid="dock-redo"><ArrowRight size={16} /></button>
           <button type="button" className="dock-action" onClick={() => void copyFromEditor(false)} aria-label="Copiar" title="Copiar" data-testid="dock-copy"><Copy size={15} /></button>
           <button type="button" className="dock-action" onClick={() => void copyFromEditor(true)} aria-label="Cortar" title="Cortar" data-testid="dock-cut"><Scissors size={15} /></button>
           <button type="button" className="dock-action" onClick={() => void pasteIntoEditor()} aria-label="Pegar" title="Pegar" data-testid="dock-paste"><ClipboardPaste size={15} /></button>
