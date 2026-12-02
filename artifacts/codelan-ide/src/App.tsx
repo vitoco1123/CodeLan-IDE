@@ -1195,7 +1195,7 @@ function App() {
           />}
         </div>}
 
-        {activeTab === "editor" && terminalOpen && !focusMode && <section className="bottom-panel" aria-label="Consola y problemas">
+        {activeTab === "editor" && terminalOpen && !focusMode && !mobileEditorActive && <section className="bottom-panel" aria-label="Consola y problemas">
           <div className="bottom-panel-head">
             <div className="bottom-panel-tabs" role="tablist">
               <button type="button" role="tab" aria-selected={bottomTab === "console"} className={bottomTab === "console" ? "active" : ""} onClick={() => setBottomTab("console")} data-testid="tab-console"><Terminal size={13} /> Consola <span className="panel-count">{consoleEntries.filter((entry) => entry.level === "error").length || ""}</span></button>
