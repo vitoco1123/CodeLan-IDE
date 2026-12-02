@@ -30,16 +30,19 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Instalar dependencias y compilar web
+      - name: Instalar dependencias y compilar CodeLan IDE
+        env:
+          PORT: "3000"
+          BASE_PATH: "/"
         run: |
           pnpm install --no-frozen-lockfile
-          pnpm run build
+          pnpm --filter ./artifacts/codelan-ide run build
 
       - name: Configurar Capacitor y plataforma Android
         run: |
-          WEB_DIR="dist"
-          if [ -d "dist/public" ]; then
-            WEB_DIR="dist/public"
+          WEB_DIR="artifacts/codelan-ide/dist"
+          if [ -d "artifacts/codelan-ide/dist/public" ]; then
+            WEB_DIR="artifacts/codelan-ide/dist/public"
           fi
           pnpm add -w @capacitor/core @capacitor/cli @capacitor/android
           if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
